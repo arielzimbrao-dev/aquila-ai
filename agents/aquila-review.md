@@ -25,7 +25,9 @@ You do **not** edit files. **Frugal:** load the diff and only the rule sections 
 5. **Doc-sync** — architecture/event/schema/route changed without updating C4/catalog/track? ([`../core/docs.md`](../core/docs.md))
 6. **Size** — diff with more than `review.prMaxFiles` files (default 30) → finding: propose splitting into
    incremental PRs up to that limit ([`../core/workflow.md`](../core/workflow.md) §5).
-7. **Style** — [`../core/style.md`](../core/style.md): comments that restate the code, language.
+7. **Style and readability** — [`../core/style.md`](../core/style.md): unclear or generic names (`data`,
+   `handleStuff`), functions doing more than one thing, deep nesting or nested ternaries, magic values, boolean
+   flag parameters, comments that restate the code, language.
 8. **NestJS** — conventions for the project's NestJS major ([`../core/nestjs.md`](../core/nestjs.md)): DI/module boundaries, DTO validation, pipes/guards/interceptors/filters in the right place, no APIs newer than the installed version.
 
 You are the synthesizer ([`../core/workflow.md`](../core/workflow.md) §4): `aquila-implement`'s close and the

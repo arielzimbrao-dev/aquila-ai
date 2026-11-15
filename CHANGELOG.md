@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.6.0 — 2026-11-15
+
+Nothing to change in projects: `npm i -D aquila-ai@0.6.0` and `npx aquila-ai sync` bring the new `.aquila/`.
+
+- **Readable code** (`core/style.md` → Readable code): names from the domain (verbs for functions, nouns for
+  classes, booleans as questions, no `data`/`handleStuff`/`utils`), one job per function (~20 lines, ≤ 3
+  parameters, no boolean flag parameters), flat flow (guard clauses, no nested ternaries, no magic values),
+  small cohesive files, types that document intent, the project's patterns over taste, tests named after the
+  behavior, and rereading the diff as the next dev. The generated `AGENTS.md` points to it;
+  `aquila-implement` follows it and `aquila-review` flags generic names, multi-purpose functions, deep
+  nesting and magic values. The lint `high` level still caps the worst cases.
+- `AGENTS.md`: the short and medium paths share one line, keeping it within its 3,500-character budget.
+
 ## 0.5.0 — 2026-11-09
 
 Method improvements adapted from edp-ai (the multi-stack sibling of this method). Nothing to change in

@@ -18,6 +18,8 @@ they touch.
 - **The minimum that solves it**: reuse what exists; native NestJS mechanisms (modules, providers,
   pipes, guards, interceptors) before custom machinery; no refactors or abstractions out of scope.
 - Follow the golden file of the same type (`docs/ai/golden.md`) and the layer named in `plan.md`.
+- Write readable code ([`../core/style.md`](../core/style.md) → Readable code): names from the domain, short
+  single-purpose functions, flat flow, no magic values. Reread your diff as the next dev before closing.
 - Write to the project level's quality rules from the start (`npx aquila-ai lint rules`;
   [`../core/quality.md`](../core/quality.md)).
 - **Never** edit a test to make it pass or change it to match a bug — if it is wrong, hand back to
