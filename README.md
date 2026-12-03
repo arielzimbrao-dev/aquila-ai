@@ -22,7 +22,7 @@
 
 ---
 
-Version **0.6.0**
+Version **0.7.0**
 
 
 <!-- aquila-family:start -->
@@ -30,14 +30,17 @@ Version **0.6.0**
 
 The same method, one package per stack — each one speaks only its own technology (conventions, lint
 plugins, presets). They share the mechanics: the git hook dispatcher (`.aquila-hooks/`, byte-identical in
-the three), the CI workflow and the gates, so a NestJS backend and a React or Next.js frontend in the same
-repository work side by side. Upgrade them together.
+every package), the CI workflow and the gates, so a NestJS or Django backend and a React or Next.js frontend in
+the same repository work side by side. Upgrade them together. The Python packages are published to npm too (the
+CLI needs Node ≥ 22) and vendor it in `.aquila/`: the Python project needs no `package.json`.
 
 | Package | Stack |
 |---|---|
 | [**aquila-ai**](https://www.npmjs.com/package/aquila-ai) | NestJS (this package) |
 | [**aquila-react-ai**](https://www.npmjs.com/package/aquila-react-ai) | React |
 | [**aquila-next-ai**](https://www.npmjs.com/package/aquila-next-ai) | Next.js |
+| [**aquila-python-ai**](https://www.npmjs.com/package/aquila-python-ai) | Python (libraries, CLIs, services) |
+| [**aquila-django-ai**](https://www.npmjs.com/package/aquila-django-ai) | Django |
 <!-- aquila-family:end -->
 
 ## Why aquila-ai?
@@ -272,7 +275,7 @@ repo/
 ```
 
 - **Hooks:** a repository has one `core.hooksPath`, so every aquila package writes the same dispatcher
-  (`# aquila-hooks v2`; a package never downgrades a newer one). On `pre-commit` it runs `<package> gate
+  (`# aquila-hooks v3`; a package never downgrades a newer one). On `pre-commit` it runs `<package> gate
   pre-commit` only in projects with staged files; on `pre-push`, only in projects touched by the pushed commits —
   with the package found in the project's `node_modules` or hoisted to the root (npm/pnpm workspaces).
 - **Executable bit:** `init` records the hooks as `100755` in the index (Windows does not); `check` fails when

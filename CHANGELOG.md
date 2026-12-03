@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.7.0 — 2026-12-03
+
+Two new members of the family: **aquila-python-ai** (Python libraries, CLIs, services) and **aquila-django-ai**
+(Django). `npm i -D aquila-ai@0.7.0` and `npx aquila-ai sync`; upgrade every aquila package of a repository
+together, then commit `.aquila/` and `.aquila-hooks/`.
+
+- **Hook dispatcher v3** (`.aquila-hooks/pre-commit`, `pre-push`): also runs a Python project's CLI from its
+  `.aquila/bin` (the Python packages vendor it: no `package.json` there). Rewritten on `init`/`sync`; an older
+  package never downgrades it, so a repository with a Python or Django backend needs 0.7.0 in its Node projects too.
+- README: the family table lists the Python and Django packages.
+- Generated `AGENTS.md`: "follow … for the project's NestJS version" (was "major").
+
 ## 0.6.0 — 2026-11-15
 
 Nothing to change in projects: `npm i -D aquila-ai@0.6.0` and `npx aquila-ai sync` bring the new `.aquila/`.

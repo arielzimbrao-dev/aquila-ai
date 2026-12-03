@@ -1,5 +1,5 @@
 #!/bin/sh
-# aquila-hooks v2 (aquila-hooks dispatcher v2) — shared by every aquila package; do not edit.
+# aquila-hooks v3 (aquila-hooks dispatcher v3) — shared by every aquila package; do not edit.
 # Written by `npx <package> init|sync` as <repo>/.aquila-hooks/pre-commit and pre-push (core.hooksPath =
 # .aquila-hooks). For each "<package> <dir>" in .aquila-hooks/projects (dir from the repository root, "." =
 # root) with changes under <dir>, runs `<package> gate <phase>` inside <dir>: staged files on pre-commit,
@@ -43,10 +43,12 @@ while read -r a b; do
   done
   unset IFS
   [ -n "$hit" ] || continue
-  # The package's CLI: <dir>/node_modules first, then hoisted (workspaces) up to the root.
+  # The package's CLI: <dir>/node_modules first, then hoisted (workspaces) up to the root; Python projects
+  # (no node_modules) run the copy vendored in <dir>/.aquila/bin.
   bin=
+  [ -f "$dir/.aquila/bin/aquila.mjs" ] && bin="$top/$dir/.aquila/bin/aquila.mjs"
   d=$dir
-  while :; do
+  while [ -z "$bin" ]; do
     if [ -f "$d/node_modules/$pkg/bin/aquila.mjs" ]; then
       bin="$top/$d/node_modules/$pkg/bin/aquila.mjs"
       break
@@ -55,7 +57,7 @@ while read -r a b; do
     d=$(dirname "$d")
   done
   if [ -z "$bin" ]; then
-    echo "aquila-hooks: $dir/node_modules/$pkg not found — install the dependencies in $dir (e.g. npm install)" >&2
+    echo "aquila-hooks: $dir/node_modules/$pkg not found — install the dependencies in $dir (e.g. npm install; Python: npx -y $pkg@latest sync)" >&2
     status=1
     continue
   fi

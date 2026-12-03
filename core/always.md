@@ -1,4 +1,4 @@
-This project uses **aquila-ai**: the method (rules, roles, commands) is versioned in `.aquila/` (copied from the devDependency by `npx aquila-ai sync`; never edit it).
+This project uses **aquila-ai**: the method (rules, roles, commands) is versioned in `.aquila/` (copied from the installed package by `npx aquila-ai sync`; never edit it).
 Project knowledge lives in `docs/ai/` (versioned).
 
 - **Talk to the dev in the "answers" language** (end of this file; one variant, e.g. never `pt-PT` "ficheiro"
@@ -7,7 +7,7 @@ Project knowledge lives in `docs/ai/` (versioned).
   code (`.aquila/core/precedence.md`: code beats docs).
 - **Production code**: SDD → TDD (`.aquila/core/workflow.md`): 6-section plan → stop at
   `plan approved` → failing tests → minimal code → done checklist.
-- **NestJS code**: follow `.aquila/core/nestjs.md` for the project's NestJS major (end of this file);
+- **NestJS code**: follow `.aquila/core/nestjs.md` for the project's NestJS version (end of this file);
   never use newer APIs. Readable code: `.aquila/core/style.md`.
 - **Short/medium path** (no behavioral impact; small local bug) → `.aquila/core/workflow.md`; in doubt, the
   full flow.

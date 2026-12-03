@@ -1,5 +1,5 @@
 // Monorepo / project in a subfolder: hooks, core.hooksPath, CI workflow and git exclude are anchored at the
-// repository root, and every aquila package shares one hook dispatcher (.aquila-hooks/, protocol v2). The
+// repository root, and every aquila package shares one hook dispatcher (.aquila-hooks/, protocol v3). The
 // commits below run the real hooks through git's own `sh` (Git Bash on Windows, /bin/sh on Linux/macOS).
 import assert from 'node:assert/strict';
 import { execFileSync, spawnSync } from 'node:child_process';
@@ -102,7 +102,7 @@ const unlinkAll = (top) => {
   rmSync(top, { recursive: true, force: true });
 };
 
-test('project at the repository root: dispatcher v2, registry line, the commit runs the gate', () => {
+test('project at the repository root: dispatcher v3, registry line, the commit runs the gate', () => {
   const top = repo();
   try {
     const root = project(top, '.');
@@ -111,7 +111,7 @@ test('project at the repository root: dispatcher v2, registry line, the commit r
     assert.equal(git(top, 'config', '--get', 'core.hooksPath'), '.aquila-hooks');
     assert.match(read(top, '.aquila-hooks/projects'), new RegExp(`^${NAME} \\.$`, 'm'));
     assert.equal(read(top, '.aquila-hooks/pre-commit'), DISPATCHER);
-    assert.match(DISPATCHER.split('\n')[1], /^# aquila-hooks v2 \(aquila-hooks dispatcher v2\)/);
+    assert.match(DISPATCHER.split('\n')[1], /^# aquila-hooks v3 \(aquila-hooks dispatcher v3\)/);
     assert.ok(!existsSync(join(root, '.aquila/githooks')), 'hooks never live in .aquila');
     assert.ok(existsSync(join(top, '.github/workflows/aquila-gates.yml')));
     assert.deepEqual(commit(top, 'src/app.ts'), ['root']);

@@ -4,6 +4,10 @@ export const PROFILE = {
   "stack": "NestJS",
   "id": "nestjs",
   "preset": "node-nest",
+  "version": "0.7.0",
+  "ecosystem": "node",
+  "cli": "npx aquila-ai",
+  "install": "npm i -D aquila-ai",
   "framework": "@nestjs/core",
   "frameworkRange": "^11.0.0",
   "lintPeers": {
@@ -20,7 +24,8 @@ export const PROFILE = {
       "process.env"
     ],
     "envHint": "inject the config",
-    "decoratorMetadata": true
+    "decoratorMetadata": true,
+    "engine": "eslint"
   },
   "qa": {
     "apiCollection": null,

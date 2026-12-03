@@ -38,7 +38,7 @@ Do not ask about `version`, `project`, `stack`, `$schema` or `lint.engine`/`lint
 1. Show what changes (`key: before → after`) and write **only those keys** to `docs/ai/aquila.json`; the
    token limit goes to `docs/ai/aquila.local.json` (`{ "tokenLimit": <n> | null }`, outside git).
 2. `npx aquila-ai sync` — regenerates the adapters and the CI workflow and adds/removes the
-   `lint-aquila` gate per `lint.level` (if ESLint is not installed it stays in `lint.pending`, with the
+   `lint-aquila` gate per `lint.level` (if the lint engine is not installed it stays in `lint.pending`, with the
    install command).
 3. `npx aquila-ai check` until green.
 4. Tell the dev the consequences and follow [`README.md` § Local vs team mode](https://github.com/arielzimbrao-dev/aquila-ai#local-vs-team-mode):

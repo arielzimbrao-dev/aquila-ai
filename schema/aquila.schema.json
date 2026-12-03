@@ -170,6 +170,7 @@
         "engine": {
           "enum": [
             "eslint",
+            "ruff",
             null
           ]
         },
@@ -237,6 +238,10 @@
       "properties": {
         "node-version": {
           "type": "string"
+        },
+        "python-version": {
+          "type": "string",
+          "description": "Python projects: setup-python version of the generated workflow (detected from .python-version / requires-python)."
         },
         "install-command": {
           "type": "string"

@@ -231,10 +231,10 @@ test('lint.overrides reach the ESLint config after the level', async () => {
   assert.ok(existsSync(new URL('../bin/profile.mjs', import.meta.url)));
 });
 
-test('githooks/dispatcher: one LF script for both phases, v2 header, no package name hard-coded', () => {
+test('githooks/dispatcher: one LF script for both phases, v3 header, no package name hard-coded', () => {
   const dispatcher = readFileSync(new URL('../githooks/dispatcher', import.meta.url), 'utf8');
   assert.ok(!dispatcher.includes('\r\n'), 'sh breaks with CRLF');
-  assert.match(dispatcher, /^#!\/bin\/sh\n# aquila-hooks v2 \(aquila-hooks dispatcher v2\) /);
+  assert.match(dispatcher, /^#!\/bin\/sh\n# aquila-hooks v3 \(aquila-hooks dispatcher v3\) /);
   assert.match(dispatcher, /node_modules\/\$pkg\/bin\/aquila\.mjs/, 'runs whichever aquila package is registered');
   assert.doesNotMatch(dispatcher, /aquila-(?:react-|next-)?ai\/bin/);
 });

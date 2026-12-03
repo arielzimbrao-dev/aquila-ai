@@ -4,6 +4,10 @@ import { fileURLToPath } from 'node:url';
 import { globToRegex } from './glob.mjs';
 import { addLintGate, missingTool } from './lint.mjs';
 import { PROFILE } from './profile.mjs';
+import { pythonCoverage, pythonGates, pythonInstall, pythonMajor, pythonSrcDirs, pythonVersion } from './python.mjs';
+
+/** Python packages read pyproject.toml/requirements instead of package.json (./python.mjs). */
+const PYTHON = PROFILE.ecosystem === 'python';
 
 const PKG = join(dirname(fileURLToPath(import.meta.url)), '..');
 const SKIP_DIRS = new Set([
@@ -12,6 +16,13 @@ const SKIP_DIRS = new Set([
   'dist',
   'build',
   'coverage',
+  '.venv',
+  'venv',
+  '__pycache__',
+  '.tox',
+  '.mypy_cache',
+  '.pytest_cache',
+  '.ruff_cache',
 ]);
 const read = (root, file) => readFileSync(join(root, file), 'utf8').replace(/^\uFEFF/, '');
 const readJson = (root, file) => JSON.parse(read(root, file));
@@ -168,14 +179,23 @@ export function coverageRunsTests(root, gates) {
   };
   const test = script(gates.test)?.trim();
   const cov = script(gates.coverage)?.trim();
-  return Boolean(test && cov && cov.startsWith(test) && /coverage/.test(cov.slice(test.length)));
+  // `jest` → `jest --coverage`; `pytest` → `pytest --cov`.
+  return Boolean(test && cov && cov.startsWith(test) && /cov/.test(cov.slice(test.length)));
 }
 
-function detectMatch(root, { file, contains }) {
+/** `detect` is one { file, contains?, ignoreCase? } or a list of them (any matches). */
+function detectMatch(root, detect) {
+  if (Array.isArray(detect)) return detect.some((d) => detectMatch(root, d));
+  const { file, contains, ignoreCase } = detect;
+  const has = (text) => (ignoreCase ? text.toLowerCase().includes(contains.toLowerCase()) : text.includes(contains));
   return [file, ...workspaces(root).map((w) => `${w}/${file}`)].some(
-    (n) => existsSync(join(root, n)) && (!contains || read(root, n).includes(contains)),
+    (n) => existsSync(join(root, n)) && (!contains || has(read(root, n))),
   );
 }
+
+/** The files the preset's detection reads, for messages ("package.json", "manage.py, pyproject.toml"). */
+export const detectFiles = (preset) =>
+  [...new Set([preset.detect].flat().map((d) => d.file))].join(', ');
 
 /** This package's preset (stacks/<preset>.json): gates, hooks, coverage, configPaths. */
 export function loadPreset() {
@@ -190,6 +210,7 @@ export function detectStack(root) {
 
 /** Major of a dependency: installed (hoisted too, up to the repository) first, else the declared range. */
 export function dependencyMajor(root, dep) {
+  if (PYTHON) return pythonMajor(root, dep);
   let installed = null;
   for (let dir = root; ; dir = dirname(dir)) {
     const file = join(dir, 'node_modules', ...dep.split('/'), 'package.json');
@@ -216,6 +237,9 @@ function nodeInstall(root) {
   return existsSync(join(root, 'package-lock.json')) ? 'npm ci' : 'npm install';
 }
 
+/** Python: the project's package manager (uv, poetry, pdm, pipenv, pip + requirements/extras). */
+const installCommand = (root) => (PYTHON ? pythonInstall(root) : nodeInstall(root));
+
 function coverageEnforced(root, preset) {
   return preset.coverageEnforcedIf.some(([file, text]) => detectMatch(root, { file, contains: text }));
 }
@@ -241,6 +265,7 @@ function objectAfter(text, key) {
  * ponytail: textual read of the config (no evaluation) — a threshold computed in code is not seen.
  */
 export function projectCoverage(root, preset) {
+  if (PYTHON) return pythonCoverage(root, preset.coverageEnforcedIf.map(([file]) => file));
   for (const [file, key] of preset.coverageEnforcedIf) {
     if (!existsSync(join(root, file))) continue;
     const text = read(root, file);
@@ -275,13 +300,14 @@ export function detectCodeLanguage(root, srcDirs) {
       const rel = `${dir}/${name}`;
       if (SKIP_DIRS.has(name) || lstatSync(join(root, rel)).isSymbolicLink()) continue;
       if (lstatSync(join(root, rel)).isDirectory()) visit(rel);
-      else if (/\.(?:[cm]?[jt]sx?)$/.test(name) && !/\.d\.ts$/.test(name)) files.push(rel);
+      else if (PYTHON ? /\.py$/.test(name) : /\.(?:[cm]?[jt]sx?)$/.test(name) && !/\.d\.ts$/.test(name)) files.push(rel);
     }
   };
   for (const dir of srcDirs) visit(dir);
   const count = { pt: 0, en: 0 };
-  const declared =
-    /(?:function|const|let|var|class|interface|type|enum)\s+([A-Za-z_$][\w$]*)|^\s*(?:(?:public|private|protected|async|static|readonly)\s+)*([a-z_$][\w$]*)\s*\(/gm;
+  const declared = PYTHON
+    ? /^\s*(?:async\s+)?(?:def|class)\s+([A-Za-z_]\w*)|^\s*([A-Za-z_]\w*)\s*(?::[^=\n]+)?=(?!=)/gm
+    : /(?:function|const|let|var|class|interface|type|enum)\s+([A-Za-z_$][\w$]*)|^\s*(?:(?:public|private|protected|async|static|readonly)\s+)*([a-z_$][\w$]*)\s*\(/gm;
   const strip = (w) => w.normalize('NFD').replaceAll(/[̀-ͯ]/g, '').toLowerCase();
   for (const file of files) {
     for (const m of read(root, file).matchAll(declared)) {
@@ -298,6 +324,7 @@ export function detectCodeLanguage(root, srcDirs) {
  * (e.g. `next lint`, removed in Next 16).
  */
 function resolveGates(root, preset, notes) {
+  if (PYTHON) return pythonGates(root, preset);
   const pkg = existsSync(join(root, 'package.json')) ? readJson(root, 'package.json') : {};
   const scripts = pkg.scripts ?? {};
   // Every workspace's command per script: `npm run s --workspaces` runs them all.
@@ -357,9 +384,14 @@ export function defaultConfig(root, preset, opts, { budgets, configPaths, notes 
   const ws = workspaces(root);
   const perPackage = (dirs) =>
     ws.length ? [...dirs, ...ws.flatMap((w) => dirs.map((d) => `${w}/${d}`))] : dirs;
-  const ci = { ...preset.ci, 'install-command': nodeInstall(root) };
-  if (ci['install-command'] === 'npm ci') ci.cache = 'npm';
-  const srcDirs = perPackage(preset.srcDirs).filter((d) => existsSync(join(root, d)));
+  const ci = { ...preset.ci };
+  const install = installCommand(root);
+  if (install) ci['install-command'] = install;
+  if (install === 'npm ci') ci.cache = 'npm';
+  if (PYTHON) ci['python-version'] = pythonVersion(root) ?? preset.ci['python-version'];
+  const srcDirs = PYTHON
+    ? pythonSrcDirs(root, preset)
+    : perPackage(preset.srcDirs).filter((d) => existsSync(join(root, d)));
   // Identifiers: --code-lang, else detected; a Portuguese codebase takes the docs variant (pt-BR/pt-PT).
   const docs = opts.lang ?? 'en';
   const detected = detectCodeLanguage(root, srcDirs);

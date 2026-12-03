@@ -3,8 +3,10 @@ import { dirname, join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { spawnSync } from 'node:child_process';
 import { PROFILE } from './profile.mjs';
+import { ruffMissing, runRuff } from './ruff.mjs';
 
 const NAME = PROFILE.pkg;
+const CLI = PROFILE.cli;
 const PKG = join(dirname(fileURLToPath(import.meta.url)), '..');
 export const LINT_LEVELS = { off: [], standard: ['standard'], high: ['standard', 'high'] };
 /** `lint --baseline` output (ESLint bulk suppressions): violations recorded there do not fail the gate. */
@@ -42,6 +44,7 @@ const major = (version) => Number(/^(\d+)/.exec(version ?? '')?.[1] ?? NaN);
 const isTypeScript = (root) => existsSync(join(root, 'tsconfig.json'));
 
 export function missingTool(engine, root) {
+  if (engine === 'ruff') return ruffMissing(root);
   if (engine !== 'eslint') return null;
   const version = installedVersion(root, 'eslint');
   if (!eslintBin(root))
@@ -84,7 +87,8 @@ function installSpecs(root, pkgs) {
 
 /** Install specs for the plugins of `level` that are missing (empty: nothing to install). */
 export function missingLintPlugins(root, level) {
-  if (level === 'off' || !eslintBin(root)) return [];
+  // ruff has every rule built in; Python projects have no npm plugins.
+  if (PROFILE.ecosystem === 'python' || level === 'off' || !eslintBin(root)) return [];
   return installSpecs(root, neededPlugins(root, level).filter((pkg) => !installedVersion(root, pkg)));
 }
 
@@ -126,7 +130,7 @@ export function satisfies(version, range) {
 
 /** Installed lint packages outside the ranges aquila supports, or pairs that cannot work together. */
 export function lintPeerIssues(root, level) {
-  if (level === 'off') return [];
+  if (PROFILE.ecosystem === 'python' || level === 'off') return [];
   const issues = [];
   const eslint = installedVersion(root, 'eslint');
   for (const pkg of ['eslint', ...neededPlugins(root, level)]) {
@@ -185,6 +189,7 @@ async function rulesText(level, engine, root, cfg) {
     let local = ' (review/Sonar)';
     if (engine && r.enforce?.[engine]?.length) {
       if (missing) local = ' (engine pending; review)';
+      else if (engine === 'ruff') local = ' (configured)';
       else {
         const status = coverage.find((entry) => entry.id === r.id);
         local = status.pending.length
@@ -201,6 +206,14 @@ async function rulesText(level, engine, root, cfg) {
 async function matrixText(level) {
   const rules = lintRules(level);
   if (!rules.length) return `lint ${level}: no rules.`;
+  if (PROFILE.lint.engine === 'ruff')
+    return [
+      `Catalog capability — level ${level}; not an execution report.`,
+      '| Rule | ruff (rule codes) |',
+      '|---|---|',
+      ...rules.map((rule) => `| ${rule.id} | ${(rule.enforce?.ruff ?? []).map((e) => e.rule).join(', ') || 'review/Sonar'} |`),
+      'Local mappings do not prove semantic equivalence to the principle or to Sonar. Use lint rules for the state on this machine.',
+    ].join('\n');
   const { pluginName } = await import('../lint/eslint/plugins.mjs');
   const rows = rules.map((rule) => {
     const eslint = (rule.enforce?.eslint ?? []).map(
@@ -240,9 +253,9 @@ export function lint(args, { root, loadConfig }) {
     console.log('lint off (docs/ai/aquila.json → lint.level = off)');
     return 0;
   }
-  if (engine !== 'eslint') {
+  if (engine !== 'eslint' && engine !== 'ruff') {
     console.log(
-      `no local lint engine: ${level} rules apply via aquila-review and Sonar (npx ${NAME} lint rules)`,
+      `no local lint engine: ${level} rules apply via aquila-review and Sonar (${CLI} lint rules)`,
     );
     return 0;
   }
@@ -250,6 +263,10 @@ export function lint(args, { root, loadConfig }) {
   if (missing) {
     console.error(`✗ ${missing}`);
     return 1;
+  }
+  if (engine === 'ruff') {
+    const dirs = [...(cfg.srcDirs ?? []), ...(cfg.testDirs ?? [])].filter((d) => existsSync(join(root, d)));
+    return runRuff(root, lintRules(level), cfg, dirs.length ? dirs : ['.'], opts);
   }
   const baseline = cfg.lint?.baseline ?? BASELINE;
   // Bulk suppressions arrived in ESLint 9.24.
@@ -303,14 +320,14 @@ export function lint(args, { root, loadConfig }) {
   if (result.error) console.error(`✗ eslint: ${result.error.message}`);
   else if (result.signal) console.error(`✗ eslint: killed by ${result.signal}`);
   else if (opts.baseline && result.status === 0)
-    console.log(`✓ ${baseline}: current violations recorded — commit it; from now on only new ones fail (shrink it with \`npx ${NAME} lint --baseline\` after fixing)`);
+    console.log(`✓ ${baseline}: current violations recorded — commit it; from now on only new ones fail (shrink it with \`${CLI} lint --baseline\` after fixing)`);
   return result.status ?? 1;
 }
 
 /** lint-aquila complements the project's gates; it is never the only CI check. */
 export function addLintGate(gates, hooks) {
   if (!Object.keys(gates).length || gates['lint-aquila']) return false;
-  gates['lint-aquila'] = `npx ${NAME} lint`;
+  gates['lint-aquila'] = `${CLI} lint`;
   hooks['pre-push'] = [...(hooks['pre-push'] ?? []), 'lint-aquila'];
   hooks.ci = [...(hooks.ci ?? []), 'lint-aquila'];
   return true;

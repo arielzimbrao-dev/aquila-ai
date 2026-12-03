@@ -3,7 +3,7 @@
 // and githooks/dispatcher byte-identical in the three packages, so whichever `init` runs last writes the
 // same bytes.
 //
-// Protocol (v2; v1 was 0.2.0):
+// Protocol (v3: + the CLI vendored in <dir>/.aquila/bin for Python projects; v2 0.3.0; v1 0.2.0):
 //   <repo>/.aquila-hooks/pre-commit, pre-push  the dispatcher (githooks/dispatcher); core.hooksPath = .aquila-hooks
 //   <repo>/.aquila-hooks/projects              "<package> <dir>" per line; <dir> from the repo root, "." = root
 //   <repo>/.aquila-hooks/.gitattributes        "* text eol=lf" (sh breaks on CRLF checkouts)

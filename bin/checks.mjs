@@ -6,6 +6,7 @@ import { PROFILE } from './profile.mjs';
 import { isDispatcher } from './repo.mjs';
 
 const NAME = PROFILE.pkg;
+const CLI = PROFILE.cli;
 
 const DOC_DIRS = ['ai', 'c4', 'adr', 'tracks', 'reference', 'runbooks'];
 export const TEMPLATE_MARKS = {
@@ -27,7 +28,7 @@ export function docWarnings(root) {
   return [
     ...(missing.length
       ? [
-          `! docs/ missing ${missing.join(', ')} (.aquila/core/docs.md) → npx ${NAME} init`,
+          `! docs/ missing ${missing.join(', ')} (.aquila/core/docs.md) → ${CLI} init`,
         ]
       : []),
     ...unfilled.map((file) => `! ${file} is still the template → /aquila-docs`),
@@ -140,7 +141,8 @@ export function hookIssues(root, cfg, hooksPath) {
       .join('\n')
       .trim();
     // Only a direct delegation proves the exit code propagates, without interpreting/running shell.
-    const path = String.raw`(?:\.\/)?node_modules/${NAME}/bin/aquila\.mjs`;
+    // Python packages run the copy vendored in .aquila/bin.
+    const path = String.raw`(?:\.\/)?(?:node_modules/${NAME}|\.aquila)/bin/aquila\.mjs`;
     const script = String.raw`(?:${path}|"${path}"|'${path}'|"\$\(git rev-parse --show-toplevel\)/node_modules/${NAME}/bin/aquila\.mjs")`;
     // Optional `cd <project> &&` (a project in a subfolder, or the 0.1.0 `cd "$(dirname "$0")/../.."`).
     const cd = String.raw`(?:cd[ \t]+(?:"[^"\n]+"|'[^'\n]+'|[^\s;&|]+)[ \t]+&&[ \t]+)?`;
@@ -155,7 +157,7 @@ export function hookIssues(root, cfg, hooksPath) {
     );
     if (!shell || !(call.test(text) || dispatch.test(text)))
       issues.push(
-        `${dir}/${phase} does not call \`npx ${NAME} gate ${phase}\` in a directly verifiable way — integration unverified (review complex hooks manually)`,
+        `${dir}/${phase} does not call \`${CLI} gate ${phase}\` in a directly verifiable way — integration unverified (review complex hooks manually)`,
       );
   }
   return issues;
